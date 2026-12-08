@@ -4,7 +4,7 @@
 
 **纯 PyTorch 白盒视觉语言多模态框架（Qwen2.5-VL → Qwen4）**
 
-![Version](https://img.shields.io/badge/version-v26.12.7-4338ca)
+![Version](https://img.shields.io/badge/version-v26.12.8-4338ca)
 ![Models](https://img.shields.io/badge/models-Qwen2.5--VL%20%E2%86%92%20Qwen4-1d4ed8)
 ![Runtime](https://img.shields.io/badge/runtime-Zero%20transformers%20%2F%20peft-334155)
 ![GPU](https://img.shields.io/badge/GPU-12GB%2B%20Single%20GPU-0f766e)
@@ -48,15 +48,15 @@
 
 ```mermaid
 flowchart TD
-    A["官方权重: Qwen2.5-VL / Qwen3-VL / Qwen3.5 / Qwen4 模板"] --> B["离线转换: 一次映射为本地规范权重包"]
+    A["官方权重: Qwen2.5-VL / Qwen3-VL / Qwen3.5 / Qwen4 模板"] --> B["离线转换: 自动识别家族 · 一键映射为本地规范权重包"]
     B --> C["muVLM 纯 PyTorch 白盒底座 (运行期零 transformers / peft)"]
     M["科研魔改: 自定义模块 + YAML 按层替换"] -.->|"不改主干"| C
-    C --> D1["单卡微调: 全参 SFT / 原生 LoRA / 分层冻结"]
-    C --> D2["高速推理: CUDAGraph / 8路并发 / 视觉 CoT / JSON 约束"]
-    C --> D3["评测与垂直生态: VQA / OCR / Next-Point / GUI Agent / 视觉检索"]
+    C --> D1["单卡微调: YOLO/COCO 一键转数据 · 全参 SFT / 原生 LoRA"]
+    C --> D2["高速推理: CUDAGraph / 8路并发 / 视觉 CoT / 以图思考 / JSON 约束"]
+    C --> D3["评测与交互: VQA/OCR/感知/GUI/检索 · 纯 PIL 可视化 · 可选 Web Demo"]
 ```
 
-仓库根目录直接提供 `train.py`、`train_lora.py`、`val.py`、`predict.py` 四个直跑入口，改完路径和超参即可运行；Python API 同样十来行就能串起训练、评测与结构化推理：
+仓库根目录直接提供 `train.py`、`train_lora.py`、`val.py`、`predict.py` 四个直跑入口，并配套轻量 `muvlm` 命令行、6 个开箱示例以及可选 6-Tab Gradio 交互演示面板；Python API 同样十来行就能串起训练、评测与结构化推理：
 
 ```python
 from muvlm import MuVLM
@@ -99,9 +99,10 @@ print(res.thinking, res.answer)
 | **模型家族** | Qwen2.5-VL、Qwen3-VL、Qwen3.5（已实机精度对齐）；预置 Qwen4 架构模板 | 覆盖主流跨代视觉语言架构，换代做对比实验无需换仓库 |
 | **训练与微调** | 全参 SFT、原生 LoRA、分层冻结、分组学习率、断点续训 | 12GB / 24GB 单卡可稳跑，支持保存轻量增量权重或导出完整权重 |
 | **科研结构魔改** | 自定义注意力、FFN/MoE、视觉编码、跨层注入与残差适配器 | 新模块放入自定义目录即可在 YAML 中按层替换，不动框架主干 |
-| **推理与格式控制** | 完整输出、流式对话、多轮上下文、视觉 CoT、严格 JSON / 选项约束 | 深度思考与固定格式输出直接联动，工业质检、遥感解译与文档提取省去后处理 |
+| **推理与格式控制** | 完整输出、流式对话、多轮上下文、视觉 CoT、以图思考（Zoom-In）、严格 JSON / 选项约束 | 深度思考与固定格式输出直接联动；小目标看不清时模型自主裁切放大再推理 |
 | **内置评测** | 损失/困惑度、VQA、OCR、视觉定位、检测/指点、文档解析、GUI 定位、检索排序 | 一次批量生成出齐多项指标，不用拼接第三方评测库 |
 | **四大垂直方向** | Next-Point 统一感知、复杂文档解析与 OCR、GUI Agent、多模态视觉检索与重排 | 兼容 Rex-Omni、olmOCR、UI-TARS、ColQwen 等生态模型，一套底座跨方向复用 |
+| **数据迁移与交互体验** | YOLO / COCO 一键转数据、环境体检 `doctor`、纯 PIL 画框出图、可选 6-Tab Gradio 演示面板 | 现成检测数据集免拷贝直接转 SFT 语料；零 OpenCV 可视化，支持网页端多任务交互测试 |
 
 <details>
 <summary><strong>展开查看四大垂直方向能力与调用预览（统一感知 / 文档 OCR / GUI Agent / 视觉检索）</strong></summary>
@@ -144,9 +145,9 @@ ranked = model.rerank("第四季度营收是多少？", ["page1.png", "page2.png
 <details>
 <summary><strong>展开查看完整交付清单与项目开展形式</strong></summary>
 
-1. **纯 PyTorch 白盒源码**：覆盖 ViT、PatchMerger、DeepStack、M-RoPE、GQA、Gated DeltaNet、QSA 稀疏注意力、SparseMoE、混合缓存、原生 LoRA 以及训练、推理、评测与四大垂直能力全套代码。
-2. **离线权重转换与对齐工具**：官方权重转换一次即可全程本地离线加载，随附精度对齐验证脚本，确保 baseline 站得住。
-3. **配置与示例资产**：内置 12GB / 24GB 实测训练配方、三类解耦 YAML 模板、自定义层魔改示例、合成示例数据集，以及上手指南、扩展手册与垂直能力文档。
+1. **纯 PyTorch 白盒源码**：覆盖 ViT、PatchMerger、DeepStack、M-RoPE、GQA、Gated DeltaNet、QSA 稀疏注意力、SparseMoE、混合缓存、原生 LoRA 以及训练、推理、评测、以图思考（Zoom-In）与四大垂直能力全套代码。
+2. **数据迁移与离线权重工具**：内置 YOLO / COCO 到 `muVLM` SFT 数据集一键转换器（免拷贝原图，支持多任务混合）、一键环境体检 `doctor`、自动识别模型家族的离线权重转换工具与精度对齐脚本。
+3. **可视化、示例与文档资产**：内置纯 PIL 多任务绘图工具、12GB / 24GB 实测训练配方、三类解耦 YAML、自定义层魔改示例、6 个开箱示例、可选 6-Tab Gradio 交互演示面板，以及 `新手指南.txt`、`Agent操作指南.txt` 与扩展/垂直能力手册。
 4. **持续迭代与答疑群**：后续会结合研究趋势与群内反馈，按阶段推进自定义科研模块库、新代际 Qwen 权重适配与多模态后训练进阶能力（如偏好对齐与强化学习方向）。群内交流实验思路、代码使用与报错排查；个人空闲时间有限，不一定每条消息都能秒回，高频共性问题会整理为文档或补充录制讲解视频。
 
 </details>
@@ -247,6 +248,13 @@ ranked = model.rerank("第四季度营收是多少？", ["page1.png", "page2.png
 ## 更新日志
 
 > 后续版本更新均在此处按**时间倒序**持续记录。
+
+### 2026 年 12 月 · `v26.12.8`
+
+- **YOLO / COCO 数据一键转换**：新增检测数据集转换工具（直接引用原图目录、不重复拷贝），兼容 Ultralytics `data.yaml`（常规框与多边形/OBB）及 COCO 标注，一键生成 `next_point`、`json_bbox`、`pointing`、`vqa_count` 等可直接微调的数据集与 YAML 配置。
+- **一行环境体检、自动权重转换与轻量 CLI**：新增 `muvlm.doctor()` 体检显卡、显存、加速后端与本地权重包并推荐训练配方；支持自动识别官方模型家族一键转换权重（可选按需拉取 Hugging Face / ModelScope）；新增轻量 `muvlm` 命令行（`doctor / convert / prepare-data / predict / train`）。
+- **纯 PIL 可视化与以图思考（Zoom-In）**：新增零 OpenCV 依赖的多任务可视化工具（检测与指点画框、GUI 动作轨迹、放大对比拼图、检索 Top-K 网格图）；上线零改模型权重的以图思考主动裁切放大推理循环，并配套 6 个开箱示例脚本。
+- **可选 Gradio 交互式演示面板与上手文档**：新增单文件 6-Tab Web Demo（按需安装可选依赖，支持顶部切换本地权重包自动清显存，覆盖对话思考、检测指点、文档 OCR、GUI 定位、以图思考与视觉检索 RAG）；随包补齐 `新手指南.txt` 与面向编程助手的 `Agent操作指南.txt`。
 
 ### 2026 年 12 月 · `v26.12.7`（1.0 首发版）
 
